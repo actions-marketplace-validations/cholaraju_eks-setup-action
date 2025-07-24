@@ -1,6 +1,5 @@
-
+## ✅  Example Usage: .github/workflows/deploy.yaml
 ```
-🧪 5. Example GitHub Workflow (.github/workflows/deploy.yaml)
 name: Deploy to EKS
 
 on:
@@ -15,25 +14,34 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup K8s Environment
+      - name: Setup K8s + AWS environment
         uses: ./eks-k8s-action
         with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
           kubeconfig: ${{ secrets.KUBECONFIG_B64 }}
 
-      - name: Test kubectl
+      - name: Show EKS nodes
         run: kubectl get nodes
-```        
-🔐 6. Setup secrets in GitHub
-Encode your kubeconfig:
 
-base64 ~/.kube/config
-Add it to GitHub Secrets:
+      - name: (Optional) Build + push Docker image
+        run: |
+          docker build -t cholaraju/my-app:latest .
+          echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+          docker push cholaraju/my-app:latest
+```          
+### 🔐 Required Secrets
+Secret Name	Description
+AWS_ACCESS_KEY_ID	Your IAM access key
+AWS_SECRET_ACCESS_KEY	Your IAM secret key
+KUBECONFIG_B64	Base64 encoded ~/.kube/config file
+DOCKER_USERNAME	Docker Hub username
+DOCKER_PASSWORD	Docker Hub password or access token
 
-Go to your repo → Settings → Secrets → New secret → KUBECONFIG_B64
-
-🧼 Notes
-The GitHub runner is Ubuntu-based, so package installation uses apt.
-
-This action doesn't create the EKS cluster—it assumes it's already set up.
-
-You can build/push Docker images after this since Docker is installed.
+## 🧪 How to base64 encode kubeconfig
+```
+base64 -w 0 ~/.kube/config
+# On macOS:
+base64 ~/.kube/config | pbcopy
+```

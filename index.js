@@ -5,19 +5,29 @@ const path = require('path');
 
 async function run() {
   try {
+    const awsAccessKeyId = core.getInput('aws-access-key-id');
+    const awsSecretAccessKey = core.getInput('aws-secret-access-key');
+    const awsRegion = core.getInput('aws-region');
     const kubeconfigBase64 = core.getInput('kubeconfig');
-    const decodedKubeconfig = Buffer.from(kubeconfigBase64, 'base64').toString('utf8');
 
+    // Configure AWS credentials
+    core.exportVariable('AWS_ACCESS_KEY_ID', awsAccessKeyId);
+    core.exportVariable('AWS_SECRET_ACCESS_KEY', awsSecretAccessKey);
+    core.exportVariable('AWS_REGION', awsRegion);
+    core.info('✅ AWS credentials configured');
+
+    // Write kubeconfig
+    const decodedKubeconfig = Buffer.from(kubeconfigBase64, 'base64').toString('utf8');
     const kubeconfigPath = path.join(process.env['HOME'], '.kube');
-    await exec.exec(`mkdir -p ${kubeconfigPath}`);
     const kubeconfigFile = path.join(kubeconfigPath, 'config');
+
+    fs.mkdirSync(kubeconfigPath, { recursive: true });
     fs.writeFileSync(kubeconfigFile, decodedKubeconfig);
     core.exportVariable('KUBECONFIG', kubeconfigFile);
-
-    core.info('✅ Wrote kubeconfig to ~/.kube/config');
+    core.info('✅ Wrote kubeconfig');
 
     // Install kubectl
-    await exec.exec('curl -LO https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl');
+    await exec.exec('curl -LO https://dl.k8s.io/release/$(curl -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl');
     await exec.exec('chmod +x kubectl && sudo mv kubectl /usr/local/bin/');
     core.info('✅ kubectl installed');
 
@@ -26,13 +36,12 @@ async function run() {
     await exec.exec('sudo mv /tmp/eksctl /usr/local/bin');
     core.info('✅ eksctl installed');
 
-    // Install Docker (Ubuntu based GitHub runner)
+    // Install Docker
     await exec.exec('sudo apt-get update');
     await exec.exec('sudo apt-get install -y docker.io');
     await exec.exec('sudo systemctl start docker');
     await exec.exec('sudo usermod -aG docker $USER');
-
-    core.info('✅ Docker installed and started');
+    core.info('✅ Docker installed');
 
   } catch (error) {
     core.setFailed(`❌ Action failed: ${error.message}`);

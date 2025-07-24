@@ -1,13 +1,22 @@
 name: EKS Kubernetes Setup Action
-description: Set up kubectl, eksctl, docker and authenticate using kubeconfig
+description: Install Docker, kubectl, eksctl, configure AWS and kubeconfig
 inputs:
+  aws-access-key-id:
+    description: AWS Access Key ID
+    required: true
+  aws-secret-access-key:
+    description: AWS Secret Access Key
+    required: true
+  aws-region:
+    description: AWS Region
+    required: true
   kubeconfig:
     description: Base64 encoded kubeconfig content
     required: true
-
 runs:
   using: 'node16'
-  main: 'dist/index.js'
+  main: 'index.js'
+
 branding:
   icon: 'anchor'
   color: 'blue'
