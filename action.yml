@@ -1,0 +1,10 @@
+name: EKS Kubernetes Setup Action
+description: Set up kubectl, eksctl, docker and authenticate using kubeconfig
+inputs:
+  kubeconfig:
+    description: Base64 encoded kubeconfig content
+    required: true
+
+runs:
+  using: 'node16'
+  main: 'dist/index.js'
